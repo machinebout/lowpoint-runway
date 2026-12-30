@@ -60,6 +60,7 @@ Everything is calculated in your vault. The plugin collects nothing, has no tele
 
 - Break even point, margin and price what ifs: [Lowpoint Break Even](https://community.obsidian.md/plugins/lowpoint-break-even) (free plugin).
 - Subscription revenue, churn, LTV and CAC payback: [Lowpoint MRR](https://community.obsidian.md/plugins/lowpoint-mrr) (free plugin).
+- What hourly and day rate to charge as a freelancer: [Lowpoint Rate](https://community.obsidian.md/plugins/lowpoint-rate) (free plugin).
 - Week by week cash planning in a note: [Lowpoint Cash Flow](https://community.obsidian.md/plugins/lowpoint-cash-flow) (free plugin, 13 week forecast).
 - The same 13 week forecast as a free web app: [Lowpoint](https://machinebout.github.io/lowpoint/)
 - Paid, optional: [Lowpoint Cash Flow Workbook](https://machinebout.gumroad.com/l/lowpoint-cash-flow-forecast), US$29 one time: an Excel workbook and an offline app with a stress test (late payers, lost customers).
