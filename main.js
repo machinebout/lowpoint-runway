@@ -167,7 +167,7 @@ class ProModal extends obsidian.Modal {
   onOpen() {
     const c = this.contentEl;
     c.createEl("h3", { text: "Lowpoint Pro" });
-    c.createEl("p", { text: "Pro adds Copy as Markdown (summary and tables ready to paste into an update, email or review note) and Export CSV (opens in Excel or Google Sheets) under every Lowpoint block, plus 6 ready money notes. One license key, paid once, works in Lowpoint Runway, Break Even and Cash Flow." });
+    c.createEl("p", { text: "Pro adds Copy as Markdown (summary and tables ready to paste into an update, email or review note) and Export CSV (opens in Excel or Google Sheets) under every Lowpoint block, plus 6 ready money notes. One license key, paid once, works in every Lowpoint plugin (Cash Flow, Runway, Break Even, MRR, Rate, Hire)." });
     const a = c.createEl("a", { text: "Get a license key (paid, US$12)", href: PRO_URL });
     a.setAttr("target", "_blank");
     c.createEl("p", { text: "Already have a key? Paste it here. It is checked once with Gumroad's license service; nothing else is sent." });
