@@ -1,7 +1,7 @@
 {
   "id": "lowpoint-runway",
   "name": "Lowpoint Runway",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.5.0",
   "description": "Calculate your cash runway and burn rate from a simple code block, and compare what if scenarios like cutting costs or raising money.",
   "author": "Machine Bout",

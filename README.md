@@ -46,16 +46,22 @@ scenario | Raise 150k in month 6 | cash +150000 month 6
 
 Runway counts whole months plus the part of the last month that your remaining cash covers. Break even is the first month where monthly revenue covers monthly costs (one off items are left out). Lines the plugin cannot read are listed under the result, never silently dropped.
 
-## Privacy
+## Lowpoint Pro (optional, paid)
 
-Everything is calculated in your vault. The plugin makes no network requests, collects nothing, needs no account and is free.
+The calculator is free and complete. [Lowpoint Pro](https://machinebout.gumroad.com/l/lowpoint-pro-obsidian) (US$12, one time) adds two buttons under each block: **Copy as Markdown** (summary, scenario table and month table, ready to paste into an investor update, a bank email or a monthly review note) and **Export CSV** (saves the month table next to your note for Excel or Google Sheets). It also includes 6 ready money notes for common business types. Without a key the buttons only explain Pro.
+
+To turn Pro on, paste your key in Settings > Lowpoint Runway and press Verify.
+
+## Privacy and network use
+
+Everything is calculated in your vault. The plugin collects nothing, has no telemetry and needs no account. It makes exactly one kind of network request: when YOU press Verify for a Lowpoint Pro license key, the key and the product id are sent to Gumroad's license API (`https://api.gumroad.com/v2/licenses/verify`) to confirm the purchase. Nothing else is ever sent.
 
 ## Related
 
 - Break even point, margin and price what ifs: [Lowpoint Break Even](https://community.obsidian.md/plugins/lowpoint-break-even) (free plugin).
 - Week by week cash planning in a note: [Lowpoint Cash Flow](https://community.obsidian.md/plugins/lowpoint-cash-flow) (free plugin, 13 week forecast).
 - The same 13 week forecast as a free web app: [Lowpoint](https://machinebout.github.io/lowpoint/)
-- Paid, optional: [Lowpoint Pro](https://machinebout.gumroad.com/l/lowpoint-cash-flow-forecast), US$29 one time: an Excel workbook and an offline app with a stress test (late payers, lost customers). The plugin is complete without it.
+- Paid, optional: [Lowpoint Cash Flow Workbook](https://machinebout.gumroad.com/l/lowpoint-cash-flow-forecast), US$29 one time: an Excel workbook and an offline app with a stress test (late payers, lost customers).
 
 ## License
 
