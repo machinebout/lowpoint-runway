@@ -21,11 +21,11 @@ function label(ym) { const p = parseMonth(ym); return p ? new Date(Date.UTC(p.y,
 //   scenario | Cut costs 20% | cost -20%
 //   scenario | Raise 150k in month 6 | cash +150000 month 6
 function parseBlock(src) {
-  const s = { cash: 0, start: "", cur: "", months: 24, alert: 6, rev: [], cost: [], gIn: 0, gOut: 0, once: [], scen: [] }, errors = [];
+  const s = { cash: 0, start: "", cur: "", months: 24, alert: 6, cut: 20, rev: [], cost: [], gIn: 0, gOut: 0, once: [], scen: [] }, errors = [];
   String(src).split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim(), n = i + 1;
     if (!line || line.charAt(0) === "#" || line.indexOf("//") === 0) return;
-    let m = /^(cash|opening|start|currency|months|alert|revenue growth|cost growth)\s*:\s*(.+)$/i.exec(line);
+    let m = /^(cash|opening|start|currency|months|alert|cut|revenue growth|cost growth)\s*:\s*(.+)$/i.exec(line);
     if (m) {
       const k = m[1].toLowerCase(), v = m[2].trim();
       if (k === "cash" || k === "opening") s.cash = num(v);
@@ -33,6 +33,7 @@ function parseBlock(src) {
       else if (k === "currency") s.cur = v;
       else if (k === "months") s.months = Math.min(120, Math.max(3, Math.round(num(v)) || 24));
       else if (k === "alert") s.alert = Math.max(0, num(v));
+      else if (k === "cut") { const c = Math.round(num(v)); if (c >= 5 && c <= 100) s.cut = c; else errors.push(n + ": cut must be a percent from 5 to 100"); }
       else if (k === "revenue growth") s.gIn = pct(v);
       else s.gOut = pct(v);
       return;
@@ -103,6 +104,61 @@ function project(s, changes) {
   return r;
 }
 
+// What moves your runway: runway if you lose each revenue line, and if you cut each cost line by `cut` percent.
+// Rows sorted from the biggest loss of runway to the biggest gain. Runway beyond the horizon counts as s.months.
+function levers(s, cut) {
+  const c = Math.max(5, Math.min(100, Math.round(num(cut)) || 20));
+  const rw = (r) => (r.runway === null ? s.months : r.runway);
+  const base = rw(project(s)), rows = [];
+  s.rev.forEach((x, i) => {
+    const r = project(Object.assign({}, s, { rev: s.rev.filter((y, j) => j !== i) }));
+    rows.push({ kind: "risk", what: x.what || "Revenue " + (i + 1), amount: x.amount, runway: r.runway, months: rw(r), delta: rw(r) - base });
+  });
+  s.cost.forEach((x, i) => {
+    const r = project(Object.assign({}, s, { cost: s.cost.map((y, j) => (j === i ? Object.assign({}, y, { amount: y.amount * (1 - c / 100) }) : y)) }));
+    rows.push({ kind: "lever", what: x.what || "Cost " + (i + 1), amount: x.amount, runway: r.runway, months: rw(r), delta: rw(r) - base });
+  });
+  rows.sort((a, b) => a.delta - b.delta);
+  const risks = rows.filter((x) => x.kind === "risk"), gains = rows.filter((x) => x.kind === "lever");
+  return { cut: c, base: base, rows: rows, risk: risks.length ? risks[0] : null, lever: gains.length ? gains[gains.length - 1] : null };
+}
+
+function moText(v, s) { return v >= s.months ? "more than " + s.months + " months" : (Math.floor(v * 10) / 10).toFixed(1) + " months"; }
+
+function leverHeadline(lv, s) {
+  const out = [];
+  if (lv.risk && lv.risk.delta < 0) out.push("Losing one revenue line can cut your runway to " + moText(lv.risk.months, s) + ".");
+  else if (lv.risk) out.push("No single lost revenue line shortens your runway within " + s.months + " months.");
+  if (lv.lever && lv.lever.delta > 0) out.push("Cutting one cost by " + lv.cut + "% can stretch it to " + moText(lv.lever.months, s) + ".");
+  else if (lv.lever) out.push("No single " + lv.cut + "% cost cut changes your runway within " + s.months + " months.");
+  return out.join(" ");
+}
+
+// Free: the headline. Pro: which lines, the whole table. Returns Markdown for Copy as Markdown.
+function renderLevers(box, lv, s, cur, plugin) {
+  if (!lv.rows.length) return "";
+  const pro = !!(plugin && plugin.settings.pro);
+  const sec = box.createDiv({ cls: "lr-levers" });
+  sec.createEl("strong", { text: "What moves your runway" });
+  sec.createSpan({ text: " " + leverHeadline(lv, s) });
+  const head = ["Change", "Per month", "Runway", "Difference"];
+  const rows = lv.rows.map((x) => [(x.kind === "risk" ? "Lose " : "Cut " + lv.cut + "%: ") + x.what, (x.kind === "risk" ? "revenue " : "cost ") + cur + fmt(x.amount), moText(x.months, s), (x.delta >= 0 ? "+" : "") + x.delta.toFixed(1) + " months"]);
+  if (pro) {
+    const t = sec.createEl("table", { cls: "lr-table" });
+    const hr = t.createEl("thead").createEl("tr");
+    head.forEach((h) => hr.createEl("th", { text: h }));
+    const tb = t.createEl("tbody");
+    rows.forEach((r, k) => { const tr = tb.createEl("tr", { cls: lv.rows[k].delta < 0 ? "lr-neg" : "" }); r.forEach((v) => tr.createEl("td", { text: v })); });
+    sec.createDiv({ cls: "lr-note", text: "Each row changes one line only, from the first month. Change the cut with a line like cut: 10" });
+  } else if (plugin) {
+    const p = sec.createDiv({ cls: "lr-note" });
+    p.appendText("Lowpoint Pro shows which revenue line is your biggest risk, which cost is your best lever, and the runway for every line. ");
+    const a = p.createEl("a", { text: "See Pro", href: "#" });
+    a.onclick = (e) => { e.preventDefault(); new ProModal(plugin.app, plugin).open(); };
+  }
+  return "**What moves your runway.** " + leverHeadline(lv, s) + "\n\n" + mdTable(head, rows) + "\n";
+}
+
 function fmt(n) { const v = Math.round(n); return (v < 0 ? "-" : "") + Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
 function runwayText(r, s) { return r.runway === null ? "more than " + s.months + " months" : (Math.floor(r.runway * 10) / 10).toFixed(1) + " months"; }
 
@@ -167,7 +223,8 @@ class ProModal extends obsidian.Modal {
   onOpen() {
     const c = this.contentEl;
     c.createEl("h3", { text: "Lowpoint Pro" });
-    c.createEl("p", { text: "Pro adds Copy as Markdown (summary and tables ready to paste into an update, email or review note) and Export CSV (opens in Excel or Google Sheets) under every Lowpoint block, plus 6 ready money notes. One license key, paid once, works in every Lowpoint plugin (Cash Flow, Runway, Break Even, MRR, Rate, Hire)." });
+    c.createEl("p", { text: "In Lowpoint Runway, Pro shows the full What moves your runway table: which revenue line is your biggest risk, which cost is your best lever, and the runway for every line (set the cut with cut: 10)." });
+    c.createEl("p", { text: "Pro also adds Copy as Markdown (summary and tables ready to paste into an update, email or review note) and Export CSV (opens in Excel or Google Sheets) under every Lowpoint block, plus 6 ready money notes. One license key, paid once, works in every Lowpoint plugin (Cash Flow, Runway, Break Even, MRR, Rate, Hire)." });
     const a = c.createEl("a", { text: "Get a license key (paid, US$12)", href: PRO_URL });
     a.setAttr("target", "_blank");
     c.createEl("p", { text: "Already have a key? Paste it here. It is checked once with Gumroad's license service; nothing else is sent." });
@@ -190,7 +247,7 @@ class ProSettingTab extends obsidian.PluginSettingTab {
   display() {
     const c = this.containerEl;
     c.empty();
-    c.createEl("p", { text: "The calculator is free and complete. Lowpoint Pro (optional, paid once) adds Copy as Markdown and Export CSV buttons under each block. Verifying a key sends it once to Gumroad's license service (api.gumroad.com); nothing else leaves your vault." });
+    c.createEl("p", { text: "The calculator is free and complete. Lowpoint Pro (optional, paid once) adds the full What moves your runway table plus Copy as Markdown and Export CSV buttons under each block. Verifying a key sends it once to Gumroad's license service (api.gumroad.com); nothing else leaves your vault." });
     let val = this.plugin.settings.licenseKey;
     const st = new obsidian.Setting(c).setName("License key").setDesc(this.plugin.settings.pro ? "Pro is on." : "Not verified yet.")
       .addText((t) => t.setPlaceholder("License key").setValue(val).onChange((v) => { val = v; }))
@@ -270,12 +327,14 @@ function render(src, el, ctx, plugin) {
     const tr = tb.createEl("tr", { cls: base.close[i] < 0 ? "lr-neg" : "" });
     [label(base.months[i]), fmt(base.cashIn[i]), fmt(base.cashOut[i]), fmt(base.net[i]), fmt(base.close[i])].forEach((v) => tr.createEl("td", { text: v }));
   }
+  const leverMd = renderLevers(box, levers(s, s.cut), s, cur, plugin);
   proBar(plugin, box, ctx, "runway", () => {
     const out = ["**Runway: " + runwayText(base, s) + "** (as of " + label(base.months[0]) + ")", "", lines.join(" "), ""];
     if (scen.length) {
       const rr = [base].concat(scen.map((x) => x.r)), nn = ["Base case"].concat(scen.map((x) => x.name));
       out.push(mdTable(["Scenario", "Runway", "Cash runs out", "Break even"], rr.map((r, k) => [nn[k], runwayText(r, s), r.zeroMonth ? label(r.zeroMonth) : "not within " + s.months + " months", r.breakEven ? "month " + r.breakEven : "none"])), "");
     }
+    if (leverMd) out.push(leverMd);
     out.push(mdTable(["Month", "Money in", "Money out", "Net", "Cash at end"], base.months.map((m, i) => [label(m), fmt(base.cashIn[i]), fmt(base.cashOut[i]), fmt(base.net[i]), fmt(base.close[i])])));
     return out.join("\n") + "\n";
   }, () => csvText(["Month", "Money in", "Money out", "Net", "Cash at end"], base.months.map((m, i) => [m, Math.round(base.cashIn[i]), Math.round(base.cashOut[i]), Math.round(base.net[i]), Math.round(base.close[i])])));
@@ -294,6 +353,7 @@ const TEMPLATE = [
   "start: START",
   "currency: USD",
   "alert: 6",
+  "cut: 20",
   "# money in every month: revenue | amount | name",
   "revenue | 14000 | Subscriptions",
   "revenue | 4000 | Consulting",
@@ -340,4 +400,4 @@ LowpointRunway.prototype.setLicense = async function (key) {
 };
 
 module.exports = LowpointRunway;
-module.exports._test = { mdTable: mdTable, csvText: csvText, verifyLicense: verifyLicense, parseBlock: parseBlock, project: project, template: template, addMonths: addMonths };
+module.exports._test = { levers: levers, leverHeadline: leverHeadline, renderLevers: renderLevers, mdTable: mdTable, csvText: csvText, verifyLicense: verifyLicense, parseBlock: parseBlock, project: project, template: template, addMonths: addMonths };

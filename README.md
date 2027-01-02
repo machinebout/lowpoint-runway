@@ -38,6 +38,7 @@ scenario | Raise 150k in month 6 | cash +150000 month 6
 | `currency:` | Optional label shown next to amounts. |
 | `months:` | How many months to project (default 24, up to 120). |
 | `alert:` | Runway under this many months is shown in red (default 6). |
+| `cut:` | Optional. The cost cut used by What moves your runway, in percent (5 to 100, default 20). |
 | `revenue \| amount \| name` | Money in every month. Use as many lines as you like. |
 | `cost \| amount \| name` | Money out every month. |
 | `revenue growth:` / `cost growth:` | Monthly growth, compounded (for example 2%). |
@@ -46,9 +47,13 @@ scenario | Raise 150k in month 6 | cash +150000 month 6
 
 Runway counts whole months plus the part of the last month that your remaining cash covers. Break even is the first month where monthly revenue covers monthly costs (one off items are left out). Lines the plugin cannot read are listed under the result, never silently dropped.
 
+## What moves your runway
+
+Under the chart, Lowpoint tries one change at a time: losing each `revenue` line, and cutting each `cost` line by `cut:` percent. The free headline tells you how short your runway gets if you lose one revenue line, and how far one cost cut can stretch it. With Lowpoint Pro you also see which line is your biggest risk and which cost is your best lever, with the runway for every line.
+
 ## Lowpoint Pro (optional, paid)
 
-The calculator is free and complete. [Lowpoint Pro](https://machinebout.gumroad.com/l/lowpoint-pro-obsidian) (US$12, one time) adds two buttons under each block: **Copy as Markdown** (summary, scenario table and month table, ready to paste into an investor update, a bank email or a monthly review note) and **Export CSV** (saves the month table next to your note for Excel or Google Sheets). It also includes 6 ready money notes for common business types. Without a key the buttons only explain Pro.
+The calculator is free and complete. [Lowpoint Pro](https://machinebout.gumroad.com/l/lowpoint-pro-obsidian) (US$12, one time) adds the full **What moves your runway** table (see above) and two buttons under each block: **Copy as Markdown** (summary, scenario table and month table, ready to paste into an investor update, a bank email or a monthly review note) and **Export CSV** (saves the month table next to your note for Excel or Google Sheets). It also includes 6 ready money notes for common business types. Without a key the buttons only explain Pro.
 
 To turn Pro on, paste your key in Settings > Lowpoint Runway and press Verify.
 
